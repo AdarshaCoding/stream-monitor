@@ -1,24 +1,15 @@
 const cron = require("node-cron");
-const streams = require("../config/streams.json");
-const checkStream = require("../services/streamChecker");
-const writeLog = require("../utils/logger");
-async function runHealthCheck() {
-  console.log("Running stream health check...");
-
-  for (const stream of streams) {
-    const result = await checkStream(stream);
-    writeLog(result);
-    console.log(result);
-  }
-}
+const { shouldRun, runMonitor } = require("../controllers/monitor.controller");
 
 function startScheduler() {
-  console.log("Stream scheduler started...");
+  cron.schedule("*/1 * * * *", async () => {
+    if (!shouldRun()) {
+      return;
+    }
 
-  // Run immediately
-  runHealthCheck();
-
-  // Run daily
-  cron.schedule("0 0 * * *", runHealthCheck);
+    console.log("Running scheduled monitor...");
+    await runMonitor();
+  });
 }
+
 module.exports = startScheduler;
